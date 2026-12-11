@@ -1,0 +1,151 @@
+{
+  "entities": {
+    "CctvProject": {
+      "title": "CctvProject",
+      "description": "A CCTV site survey project with room dimensions in meters, camera layout positions, cable lengths, and Bill of Materials.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "siteName": {
+          "type": "string",
+          "description": "Name of the surveyed space or site."
+        },
+        "spaceType": {
+          "type": "string",
+          "description": "Type of space (e.g., Shop, Office, Warehouse, Home, Garage)."
+        },
+        "roomWidthMeters": {
+          "type": "number",
+          "description": "Width of the space in meters."
+        },
+        "roomLengthMeters": {
+          "type": "number",
+          "description": "Length of the space in meters."
+        },
+        "ceilingHeightMeters": {
+          "type": "number",
+          "description": "Ceiling mounting height in meters."
+        },
+        "cableType": {
+          "type": "string",
+          "description": "Cable specification such as RG59+Power or Cat6 PoE."
+        },
+        "totalCableMeters": {
+          "type": "number",
+          "description": "Total estimated cable run in meters including vertical drops and slack."
+        },
+        "dvrPositionX": {
+          "type": "number",
+          "description": "Normalized X coordinate (0..1) of DVR/NVR rack on the floor plan."
+        },
+        "dvrPositionY": {
+          "type": "number",
+          "description": "Normalized Y coordinate (0..1) of DVR/NVR rack on the floor plan."
+        },
+        "aiSummary": {
+          "type": "string",
+          "description": "Architectural placement analysis and installation notes."
+        },
+        "cameras": {
+          "type": "array",
+          "description": "Bounded list of placed CCTV cameras with coordinates, angles, FOV, and cable length."
+        },
+        "materials": {
+          "type": "array",
+          "description": "Bounded list of required materials (BOM) with quantities and units."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "siteName",
+        "spaceType",
+        "roomWidthMeters",
+        "roomLengthMeters",
+        "ceilingHeightMeters",
+        "cableType",
+        "totalCableMeters",
+        "dvrPositionX",
+        "dvrPositionY",
+        "aiSummary",
+        "cameras",
+        "materials",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChannelListFile": {
+      "title": "ChannelListFile",
+      "description": "A satellite receiver channel list imported or created for a specific chipset processor.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "listName": {
+          "type": "string",
+          "description": "Display title for the channel list."
+        },
+        "processorType": {
+          "type": "string",
+          "description": "Receiver processor/chipset ID (e.g., SUNPLUS_1506, ALI_3510, GX6605S, MONTAGE, NOVATEK, ENIGMA2)."
+        },
+        "satelliteName": {
+          "type": "string",
+          "description": "Primary satellite orbital position name."
+        },
+        "sourceFileName": {
+          "type": "string",
+          "description": "Original imported file name."
+        },
+        "channels": {
+          "type": "array",
+          "description": "Bounded list of satellite channels (up to 400 per file)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "listName",
+        "processorType",
+        "satelliteName",
+        "sourceFileName",
+        "channels",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/cctvProjects/{projectId}": {
+      "schema": { "$ref": "#/entities/CctvProject" },
+      "description": "User-scoped CCTV site survey layouts and material orders."
+    },
+    "/users/{userId}/channelLists/{listId}": {
+      "schema": { "$ref": "#/entities/ChannelListFile" },
+      "description": "User-scoped satellite channel list configurations by receiver processor."
+    }
+  }
+}

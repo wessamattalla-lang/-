@@ -1,0 +1,6 @@
+{
+  "name": "CamSat",
+  "description": "Smart CCTV camera layout planner with cable & material estimation, satellite channel list editor by processor, and AR compass satellite finder.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

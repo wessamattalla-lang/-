@@ -1,0 +1,138 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCctvProject(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.siteName is string && data.siteName.size() >= 1 && data.siteName.size() <= 120 &&
+             data.spaceType is string && data.spaceType.size() >= 1 && data.spaceType.size() <= 60 &&
+             (data.roomWidthMeters is int || data.roomWidthMeters is float) &&
+             data.roomWidthMeters > 0 && data.roomWidthMeters <= 500 &&
+             (data.roomLengthMeters is int || data.roomLengthMeters is float) &&
+             data.roomLengthMeters > 0 && data.roomLengthMeters <= 500 &&
+             (data.ceilingHeightMeters is int || data.ceilingHeightMeters is float) &&
+             data.ceilingHeightMeters > 0 && data.ceilingHeightMeters <= 50 &&
+             data.cableType is string && data.cableType.size() >= 1 && data.cableType.size() <= 40 &&
+             (data.totalCableMeters is int || data.totalCableMeters is float) &&
+             data.totalCableMeters >= 0 && data.totalCableMeters <= 10000 &&
+             (data.dvrPositionX is int || data.dvrPositionX is float) &&
+             data.dvrPositionX >= 0 && data.dvrPositionX <= 1 &&
+             (data.dvrPositionY is int || data.dvrPositionY is float) &&
+             data.dvrPositionY >= 0 && data.dvrPositionY <= 1 &&
+             data.aiSummary is string && data.aiSummary.size() <= 2000 &&
+             data.cameras is list && data.cameras.size() <= 24 &&
+             (data.cameras.size() == 0 || data.cameras[0] is map) &&
+             data.materials is list && data.materials.size() <= 30 &&
+             (data.materials.size() == 0 || data.materials[0] is map) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChannelListFile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.listName is string && data.listName.size() >= 1 && data.listName.size() <= 120 &&
+             data.processorType is string && data.processorType.size() >= 1 && data.processorType.size() <= 40 &&
+             data.satelliteName is string && data.satelliteName.size() >= 1 && data.satelliteName.size() <= 80 &&
+             data.sourceFileName is string && data.sourceFileName.size() <= 120 &&
+             data.channels is list && data.channels.size() <= 400 &&
+             (data.channels.size() == 0 || data.channels[0] is map) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /cctvProjects/{projectId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(projectId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'siteName', 'spaceType', 'roomWidthMeters',
+                           'roomLengthMeters', 'ceilingHeightMeters', 'cableType',
+                           'totalCableMeters', 'dvrPositionX', 'dvrPositionY',
+                           'aiSummary', 'cameras', 'materials', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'siteName', 'spaceType', 'roomWidthMeters',
+                           'roomLengthMeters', 'ceilingHeightMeters', 'cableType',
+                           'totalCableMeters', 'dvrPositionX', 'dvrPositionY',
+                           'aiSummary', 'cameras', 'materials', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCctvProject(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         isValidCctvProject(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'siteName', 'spaceType', 'roomWidthMeters',
+                           'roomLengthMeters', 'ceilingHeightMeters', 'cableType',
+                           'totalCableMeters', 'dvrPositionX', 'dvrPositionY',
+                           'aiSummary', 'cameras', 'materials', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(projectId);
+      }
+
+      match /channelLists/{listId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(listId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(listId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'listName', 'processorType', 'satelliteName',
+                           'sourceFileName', 'channels', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'listName', 'processorType', 'satelliteName',
+                           'sourceFileName', 'channels', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidChannelListFile(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(listId) &&
+                         isValidChannelListFile(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'listName', 'processorType', 'satelliteName',
+                           'sourceFileName', 'channels', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(listId);
+      }
+    }
+  }
+}
